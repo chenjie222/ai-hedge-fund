@@ -205,6 +205,18 @@ def get_model(model_name: str, model_provider: ModelProvider, api_keys: dict = N
             print(f"API Key Error: Please make sure XAI_API_KEY is set in your .env file or provided via API keys.")
             raise ValueError("xAI API key not found. Please make sure XAI_API_KEY is set in your .env file or provided via API keys.")
         return ChatXAI(model=model_name, api_key=api_key)
+    elif model_provider == ModelProvider.ALIBABA:
+        # Alibaba Cloud DashScope — OpenAI-compatible endpoint hosts Qwen,
+        # DeepSeek, and other models. Reuse ChatOpenAI with an override base_url.
+        api_key = (api_keys or {}).get("ALIBABA_API_KEY") or os.getenv("ALIBABA_API_KEY") or os.getenv("DASHSCOPE_API_KEY")
+        if not api_key:
+            print("API Key Error: Please make sure ALIBABA_API_KEY (or DASHSCOPE_API_KEY) is set in your .env file or provided via API keys.")
+            raise ValueError("Alibaba DashScope API key not found.")
+        base_url = (
+            os.getenv("ALIBABA_API_BASE")
+            or "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        )
+        return ChatOpenAI(model=model_name, api_key=api_key, base_url=base_url)
     elif model_provider == ModelProvider.GIGACHAT:
         if os.getenv("GIGACHAT_USER") or os.getenv("GIGACHAT_PASSWORD"):
             return GigaChat(model=model_name)

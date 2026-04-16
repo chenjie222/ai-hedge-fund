@@ -40,6 +40,21 @@
     "provider": "DeepSeek"
   },
   {
+    "display_name": "DeepSeek V3.1 (Alibaba DashScope)",
+    "model_name": "deepseek-v3.1",
+    "provider": "Alibaba"
+  },
+  {
+    "display_name": "Qwen Max (Alibaba DashScope)",
+    "model_name": "qwen-max",
+    "provider": "Alibaba"
+  },
+  {
+    "display_name": "Qwen Plus (Alibaba DashScope)",
+    "model_name": "qwen-plus",
+    "provider": "Alibaba"
+  },
+  {
     "display_name": "Gemini 3 Pro",
     "model_name": "gemini-3-pro-preview",
     "provider": "Google"

@@ -38,7 +38,7 @@ def risk_management_agent(state: AgentState, agent_id: str = "risk_management_ag
             progress.update_status(agent_id, ticker, "Warning: No price data found")
             volatility_data[ticker] = {
                 "daily_volatility": 0.05,  # Default fallback volatility (5% daily)
-                "annualized_volatility": 0.05 * np.sqrt(252),
+                "annualized_volatility": 0.05 * np.sqrt(244),
                 "volatility_percentile": 100,  # Assume high risk if no data
                 "data_points": 0
             }
@@ -69,7 +69,7 @@ def risk_management_agent(state: AgentState, agent_id: str = "risk_management_ag
             current_prices[ticker] = 0
             volatility_data[ticker] = {
                 "daily_volatility": 0.05,
-                "annualized_volatility": 0.05 * np.sqrt(252),
+                "annualized_volatility": 0.05 * np.sqrt(244),
                 "volatility_percentile": 100,
                 "data_points": len(prices_df) if not prices_df.empty else 0
             }
@@ -224,7 +224,7 @@ def calculate_volatility_metrics(prices_df: pd.DataFrame, lookback_days: int = 6
     if len(prices_df) < 2:
         return {
             "daily_volatility": 0.05,
-            "annualized_volatility": 0.05 * np.sqrt(252),
+            "annualized_volatility": 0.05 * np.sqrt(244),
             "volatility_percentile": 100,
             "data_points": len(prices_df)
         }
@@ -235,7 +235,7 @@ def calculate_volatility_metrics(prices_df: pd.DataFrame, lookback_days: int = 6
     if len(daily_returns) < 2:
         return {
             "daily_volatility": 0.05,
-            "annualized_volatility": 0.05 * np.sqrt(252),
+            "annualized_volatility": 0.05 * np.sqrt(244),
             "volatility_percentile": 100,
             "data_points": len(daily_returns)
         }
@@ -245,7 +245,7 @@ def calculate_volatility_metrics(prices_df: pd.DataFrame, lookback_days: int = 6
     
     # Calculate volatility metrics
     daily_vol = recent_returns.std()
-    annualized_vol = daily_vol * np.sqrt(252)  # Annualize assuming 252 trading days
+    annualized_vol = daily_vol * np.sqrt(244)  # Annualize assuming ~244 A-share trading days
     
     # Calculate percentile rank of recent volatility vs historical volatility
     if len(daily_returns) >= 30:  # Need sufficient history for percentile calculation

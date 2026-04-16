@@ -22,6 +22,7 @@ from src.tools.api import (
     get_financial_metrics,
     get_insider_trades,
 )
+from src.tools.calendar_cn import get_trading_days, previous_trading_day
 
 
 class BacktestEngine:
@@ -88,15 +89,19 @@ class BacktestEngine:
             get_financial_metrics(ticker, self._end_date, limit=10)
             get_insider_trades(ticker, self._end_date, start_date=self._start_date, limit=1000)
             get_company_news(ticker, self._end_date, start_date=self._start_date, limit=1000)
-        
-        # Preload data for SPY for benchmark comparison
-        get_prices("SPY", self._start_date, self._end_date)
+
+        # Preload 沪深 300 benchmark prices (A-share CSI 300)
+        try:
+            get_prices("000300", self._start_date, self._end_date)
+        except Exception:
+            pass
 
 
     def run_backtest(self) -> PerformanceMetrics:
         self._prefetch_data()
 
-        dates = pd.date_range(self._start_date, self._end_date, freq="B")
+        # A-share trading calendar (excludes weekends + CN holidays)
+        dates = get_trading_days(self._start_date, self._end_date)
         if len(dates) > 0:
             self._portfolio_values = [
                 {"Date": dates[0], "Portfolio Value": self._initial_capital}
@@ -107,7 +112,10 @@ class BacktestEngine:
         for current_date in dates:
             lookback_start = (current_date - relativedelta(months=1)).strftime("%Y-%m-%d")
             current_date_str = current_date.strftime("%Y-%m-%d")
-            previous_date_str = (current_date - relativedelta(days=1)).strftime("%Y-%m-%d")
+            try:
+                previous_date_str = previous_trading_day(current_date_str)
+            except ValueError:
+                previous_date_str = (current_date - relativedelta(days=1)).strftime("%Y-%m-%d")
             if lookback_start == current_date_str:
                 continue
 
@@ -173,7 +181,7 @@ class BacktestEngine:
                 portfolio=self._portfolio,
                 performance_metrics=self._performance_metrics,
                 total_value=total_value,
-                benchmark_return_pct=self._benchmark.get_return_pct("SPY", self._start_date, current_date_str),
+                benchmark_return_pct=self._benchmark.get_return_pct("000300.SH", self._start_date, current_date_str),
             )
             # Prepend today's rows to historical rows so latest day is on top
             self._table_rows = rows + self._table_rows
@@ -185,6 +193,12 @@ class BacktestEngine:
                 computed = self._perf.compute_metrics(self._portfolio_values)
                 if computed:
                     self._performance_metrics.update(computed)
+
+            # A-share T+1: shares bought today become sellable tomorrow.
+            try:
+                self._portfolio.roll_over_day()
+            except AttributeError:
+                pass  # portfolio is a raw dict snapshot, skip
 
         return self._performance_metrics
 

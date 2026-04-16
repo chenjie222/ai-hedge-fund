@@ -28,6 +28,7 @@ class Portfolio:
             "positions": {
                 ticker: {
                     "long": 0,
+                    "long_available": 0,  # T+1: shares free to sell today
                     "short": 0,
                     "long_cost_basis": 0.0,
                     "short_cost_basis": 0.0,
@@ -45,6 +46,7 @@ class Portfolio:
         positions_copy: Dict[str, PositionState] = {
             t: {
                 "long": p["long"],
+                "long_available": p.get("long_available", p["long"]),
                 "short": p["short"],
                 "long_cost_basis": p["long_cost_basis"],
                 "short_cost_basis": p["short_cost_basis"],
@@ -112,18 +114,26 @@ class Portfolio:
         return 0
 
     def apply_long_sell(self, ticker: str, quantity: int, price: float) -> int:
+        """Sell at most ``long_available`` shares (A-share T+1 rule)."""
         position = self._portfolio["positions"][ticker]
-        quantity = min(int(quantity), position["long"]) if quantity > 0 else 0
+        available = position.get("long_available", position["long"])
+        quantity = min(int(quantity), available) if quantity > 0 else 0
         if quantity <= 0:
             return 0
         avg_cost = position["long_cost_basis"] if position["long"] > 0 else 0.0
         realized_gain = (price - avg_cost) * quantity
         self._portfolio["realized_gains"][ticker]["long"] += realized_gain
         position["long"] -= quantity
+        position["long_available"] = max(0, available - quantity)
         self._portfolio["cash"] += quantity * price
         if position["long"] == 0:
             position["long_cost_basis"] = 0.0
         return quantity
+
+    def roll_over_day(self) -> None:
+        """End-of-day rollover: shares bought today become available tomorrow (T+1)."""
+        for p in self._portfolio["positions"].values():
+            p["long_available"] = p["long"]
 
     def apply_short_open(self, ticker: str, quantity: int, price: float) -> int:
         if quantity <= 0:

@@ -54,6 +54,22 @@ node_modules
 
 # Outputs
 outputs/
+output/
+output_e2e/
+output_test/
+
+# Runtime state (paper broker portfolio, trade log, equity curve)
+state/
+state_e2e/
+
+# Pipeline runtime logs
+logs/
+
+# Test fixtures produced by CLI
+candidates_test.json
+
+# Claude Code local settings
+.claude/
 
 # Database files (users will have their own local databases)
 *.db

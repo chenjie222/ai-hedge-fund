@@ -18,10 +18,17 @@ class Action(str, Enum):
 ActionLiteral = Literal["buy", "sell", "short", "cover", "hold"]
 
 
-class PositionState(TypedDict):
-    """Represents per-ticker position state in the portfolio."""
+class PositionState(TypedDict, total=False):
+    """Represents per-ticker position state in the portfolio.
+
+    ``long_available`` is the T+1-available portion (shares held from prior
+    trading days that are free to sell). Shares bought today are added to
+    ``long`` but NOT to ``long_available`` until ``Portfolio.roll_over_day``
+    is called at end of day.
+    """
 
     long: int
+    long_available: int
     short: int
     long_cost_basis: float
     short_cost_basis: float

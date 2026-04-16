@@ -8,6 +8,7 @@ from colorama import Fore, Style
 from src.utils.analysts import ANALYST_ORDER
 from src.llm.models import LLM_ORDER, OLLAMA_LLM_ORDER, get_model_info, ModelProvider, find_model_by_name
 from src.utils.ollama import ensure_ollama_and_model
+from src.tools.ticker_cn import normalize_ticker
 
 from dataclasses import dataclass
 from typing import Optional
@@ -24,7 +25,7 @@ def add_common_args(
         "--tickers",
         type=str,
         required=require_tickers,
-        help="Comma-separated list of stock ticker symbols (e.g., AAPL,MSFT,GOOGL)",
+        help="Comma-separated list of A-share tickers (e.g., 600519,000858 or 600519.SH,sz000858)",
     )
     if include_analyst_flags:
         parser.add_argument(
@@ -45,29 +46,38 @@ def add_common_args(
 
 
 def add_date_args(parser: argparse.ArgumentParser, *, default_months_back: int | None = None) -> argparse.ArgumentParser:
+    help_text = "YYYY-MM-DD | 'today' | 'yesterday' | '-Nd' | '-Nw' | '-Nm' | '-Ny' (e.g. -60d, -3m, -1y)"
     if default_months_back is None:
-        parser.add_argument("--start-date", type=str, help="Start date (YYYY-MM-DD)")
-        parser.add_argument("--end-date", type=str, help="End date (YYYY-MM-DD)")
+        parser.add_argument("--start-date", type=str, help=f"Start date ({help_text})")
+        parser.add_argument("--end-date", type=str, help=f"End date ({help_text})")
     else:
         parser.add_argument(
             "--end-date",
             type=str,
             default=datetime.now().strftime("%Y-%m-%d"),
-            help="End date in YYYY-MM-DD format",
+            help=f"End date ({help_text}). Default: today",
         )
         parser.add_argument(
             "--start-date",
             type=str,
             default=(datetime.now() - relativedelta(months=default_months_back)).strftime("%Y-%m-%d"),
-            help="Start date in YYYY-MM-DD format",
+            help=f"Start date ({help_text}). Default: {default_months_back} months before end-date",
         )
     return parser
 
 
 def parse_tickers(tickers_arg: str | None) -> list[str]:
+    """Parse and normalize A-share tickers to canonical ``{code}.{SH|SZ|BJ}`` form."""
     if not tickers_arg:
         return []
-    return [ticker.strip() for ticker in tickers_arg.split(",") if ticker.strip()]
+    raw = [t.strip() for t in tickers_arg.split(",") if t.strip()]
+    normalized: list[str] = []
+    for t in raw:
+        try:
+            normalized.append(normalize_ticker(t))
+        except ValueError as exc:
+            print(f"{Fore.RED}Skipping invalid ticker '{t}': {exc}{Style.RESET_ALL}")
+    return normalized
 
 
 def select_analysts(flags: dict | None = None) -> list[str]:
@@ -187,25 +197,72 @@ def select_model(use_ollama: bool, model_flag: str | None = None) -> tuple[str, 
     return model_name, model_provider or ""
 
 
-def resolve_dates(start_date: str | None, end_date: str | None, *, default_months_back: int | None = None) -> tuple[str, str]:
-    if start_date:
-        try:
-            datetime.strptime(start_date, "%Y-%m-%d")
-        except ValueError:
-            raise ValueError("Start date must be in YYYY-MM-DD format")
-    if end_date:
-        try:
-            datetime.strptime(end_date, "%Y-%m-%d")
-        except ValueError:
-            raise ValueError("End date must be in YYYY-MM-DD format")
+import re
 
-    final_end = end_date or datetime.now().strftime("%Y-%m-%d")
+_RELATIVE_RE = re.compile(r"^-(\d+)([dmwy])$", re.IGNORECASE)
+
+
+def _parse_flexible_date(value: str, *, anchor: datetime | None = None) -> str:
+    """Parse a date string into YYYY-MM-DD.
+
+    Accepted forms:
+        - ``YYYY-MM-DD`` (absolute)
+        - ``today`` / ``now`` → today's date
+        - ``yesterday`` → today - 1 day
+        - ``-Nd`` / ``-Nw`` / ``-Nm`` / ``-Ny`` → N days / weeks / months / years before the anchor
+          (anchor defaults to today; pass the resolved end-date as anchor when resolving start-date)
+    """
+    if not value:
+        raise ValueError("Empty date value")
+
+    v = value.strip().lower()
+    anchor = anchor or datetime.now()
+
+    if v in ("today", "now"):
+        return anchor.strftime("%Y-%m-%d")
+    if v == "yesterday":
+        return (anchor - relativedelta(days=1)).strftime("%Y-%m-%d")
+
+    m = _RELATIVE_RE.match(v)
+    if m:
+        n = int(m.group(1))
+        unit = m.group(2).lower()
+        if unit == "d":
+            delta = relativedelta(days=n)
+        elif unit == "w":
+            delta = relativedelta(weeks=n)
+        elif unit == "m":
+            delta = relativedelta(months=n)
+        elif unit == "y":
+            delta = relativedelta(years=n)
+        else:
+            raise ValueError(f"Unknown relative-date unit: {unit}")
+        return (anchor - delta).strftime("%Y-%m-%d")
+
+    # Absolute YYYY-MM-DD
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").strftime("%Y-%m-%d")
+    except ValueError as exc:
+        raise ValueError(
+            f"Invalid date {value!r}. Use YYYY-MM-DD, 'today', 'yesterday', or relative like '-60d' / '-3m' / '-1y'."
+        ) from exc
+
+
+def resolve_dates(start_date: str | None, end_date: str | None, *, default_months_back: int | None = None) -> tuple[str, str]:
+    """Resolve start/end date inputs into absolute YYYY-MM-DD strings.
+
+    Supports flexible forms — see :func:`_parse_flexible_date` for syntax.
+    When ``start_date`` is relative (e.g. ``-60d``), it is anchored to the resolved ``end_date``.
+    """
+    # Resolve end_date first (anchor for relative start_date)
+    final_end = _parse_flexible_date(end_date) if end_date else datetime.now().strftime("%Y-%m-%d")
+
+    end_obj = datetime.strptime(final_end, "%Y-%m-%d")
     if start_date:
-        final_start = start_date
+        final_start = _parse_flexible_date(start_date, anchor=end_obj)
     else:
         months = default_months_back if default_months_back is not None else 3
-        end_date_obj = datetime.strptime(final_end, "%Y-%m-%d")
-        final_start = (end_date_obj - relativedelta(months=months)).strftime("%Y-%m-%d")
+        final_start = (end_obj - relativedelta(months=months)).strftime("%Y-%m-%d")
     return final_start, final_end
 
 

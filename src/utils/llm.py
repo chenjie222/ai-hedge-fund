@@ -107,17 +107,66 @@ def create_default_response(model_class: type[BaseModel]) -> BaseModel:
 
 
 def extract_json_from_response(content: str) -> dict | None:
-    """Extracts JSON from markdown-formatted response."""
+    """Extract a JSON object from an LLM response.
+
+    Tolerates several common formats:
+        1. ``` ```json ... ``` ``` fenced block
+        2. Generic ``` ... ``` fenced block whose content parses as JSON
+        3. Raw JSON object starting anywhere in the text
+        4. Entire response as a JSON object
+    """
+    if not content or not isinstance(content, str):
+        return None
+
+    stripped = content.strip()
+
+    # 1) ```json ... ``` fence
+    json_start = stripped.find("```json")
+    if json_start != -1:
+        json_text = stripped[json_start + 7:]
+        json_end = json_text.find("```")
+        if json_end != -1:
+            try:
+                return json.loads(json_text[:json_end].strip())
+            except Exception:  # noqa: BLE001
+                pass
+
+    # 2) Generic ``` ... ``` fence
+    if stripped.startswith("```"):
+        inner = stripped[3:]
+        # skip optional language tag on first line
+        newline = inner.find("\n")
+        if newline != -1:
+            inner = inner[newline + 1:]
+        end = inner.rfind("```")
+        if end != -1:
+            try:
+                return json.loads(inner[:end].strip())
+            except Exception:  # noqa: BLE001
+                pass
+
+    # 3) Entire body parses as JSON
     try:
-        json_start = content.find("```json")
-        if json_start != -1:
-            json_text = content[json_start + 7 :]  # Skip past ```json
-            json_end = json_text.find("```")
-            if json_end != -1:
-                json_text = json_text[:json_end].strip()
-                return json.loads(json_text)
-    except Exception as e:
-        print(f"Error extracting JSON from response: {e}")
+        return json.loads(stripped)
+    except Exception:  # noqa: BLE001
+        pass
+
+    # 4) First balanced { ... } object in the text
+    first_brace = stripped.find("{")
+    if first_brace != -1:
+        depth = 0
+        for i in range(first_brace, len(stripped)):
+            ch = stripped[i]
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    candidate = stripped[first_brace:i + 1]
+                    try:
+                        return json.loads(candidate)
+                    except Exception:  # noqa: BLE001
+                        break
     return None
 
 

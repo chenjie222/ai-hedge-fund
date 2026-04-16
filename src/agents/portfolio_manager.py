@@ -11,8 +11,9 @@ from src.utils.llm import call_llm
 
 
 class PortfolioDecision(BaseModel):
-    action: Literal["buy", "sell", "short", "cover", "hold"]
-    quantity: int = Field(description="Number of shares to trade")
+    # A-share market: only buy / sell / hold. Short-selling is disallowed.
+    action: Literal["buy", "sell", "hold"]
+    quantity: int = Field(description="Number of shares to trade (must be >= 0)")
     confidence: int = Field(description="Confidence 0-100")
     reasoning: str = Field(description="Reasoning for the decision")
 
@@ -114,37 +115,21 @@ def compute_allowed_actions(
             {"long": 0, "long_cost_basis": 0.0, "short": 0, "short_cost_basis": 0.0},
         )
         long_shares = int(pos.get("long", 0) or 0)
-        short_shares = int(pos.get("short", 0) or 0)
+        long_available = int(pos.get("long_available", long_shares) or 0)
         max_qty = int(max_shares.get(ticker, 0) or 0)
 
-        # Start with zeros
-        actions = {"buy": 0, "sell": 0, "short": 0, "cover": 0, "hold": 0}
+        # A-share market: only long-side operations are allowed.
+        actions = {"buy": 0, "sell": 0, "hold": 0}
 
-        # Long side
-        if long_shares > 0:
-            actions["sell"] = long_shares
+        # Sell: limited to T+1 available shares (shares purchased today are locked)
+        if long_available > 0:
+            actions["sell"] = long_available
+        # Buy: limited by cash & volatility-based position limit
         if cash > 0 and price > 0:
             max_buy_cash = int(cash // price)
             max_buy = max(0, min(max_qty, max_buy_cash))
             if max_buy > 0:
                 actions["buy"] = max_buy
-
-        # Short side
-        if short_shares > 0:
-            actions["cover"] = short_shares
-        if price > 0 and max_qty > 0:
-            if margin_requirement <= 0.0:
-                # If margin requirement is zero or unset, only cap by max_qty
-                max_short = max_qty
-            else:
-                available_margin = max(0.0, (equity / margin_requirement) - margin_used)
-                max_short_margin = int(available_margin // price)
-                max_short = max(0, min(max_qty, max_short_margin))
-            if max_short > 0:
-                actions["short"] = max_short
-
-        # Hold always valid
-        actions["hold"] = 0
 
         # Prune zero-capacity actions to reduce tokens, keep hold
         pruned = {"hold": 0}
@@ -208,20 +193,58 @@ def generate_trading_decision(
     compact_signals = _compact_signals({t: signals_by_ticker.get(t, {}) for t in tickers_for_llm})
     compact_allowed = {t: allowed_actions_full[t] for t in tickers_for_llm}
 
-    # Minimal prompt template
+    # Inject current per-ticker position snapshot so the LLM has continuity context.
+    # Prevents the "flip-every-day" over-trading behavior observed in backtests.
+    positions_dict = portfolio.get("positions", {}) or {}
+    position_state: dict[str, dict] = {}
+    for t in tickers_for_llm:
+        pos = positions_dict.get(t, {})
+        long_shares = int(pos.get("long", 0) or 0)
+        cost_basis = float(pos.get("long_cost_basis", 0.0) or 0.0)
+        cur_price = float(current_prices.get(t, 0.0) or 0.0)
+        unrealized_pct = None
+        if long_shares > 0 and cost_basis > 0 and cur_price > 0:
+            unrealized_pct = round((cur_price / cost_basis - 1.0) * 100, 2)
+        position_state[t] = {
+            "long_shares": long_shares,
+            "long_available": int(pos.get("long_available", long_shares) or 0),
+            "cost_basis": round(cost_basis, 2) if cost_basis else 0.0,
+            "unrealized_return_pct": unrealized_pct,
+        }
+
+    # Minimal prompt template with Hold-bias to reduce churn
     template = ChatPromptTemplate.from_messages(
         [
             (
                 "system",
-                "You are a portfolio manager.\n"
-                "Inputs per ticker: analyst signals and allowed actions with max qty (already validated).\n"
-                "Pick one allowed action per ticker and a quantity ≤ the max. "
-                "Keep reasoning very concise (max 100 chars). No cash or margin math. Return JSON only."
+                "You are a portfolio manager for the A-share (Chinese) market.\n"
+                "Inputs per ticker: analyst signals, allowed actions with max qty, and your current position state.\n"
+                "\n"
+                "Hard constraints:\n"
+                "  - Only 'buy', 'sell', or 'hold' are allowed. Short-selling is not permitted.\n"
+                "  - 'sell' quantity is bounded by T+1 available shares (today's purchases cannot be sold today).\n"
+                "  - Orders touching the daily price limit (涨停/跌停) will be rejected downstream.\n"
+                "\n"
+                "Decision rules:\n"
+                "  ANTI-CHURN (default to HOLD when already holding):\n"
+                "  1. If long_shares > 0 AND no side leads by ≥10 confidence points, output HOLD.\n"
+                "  2. Only SELL when bearish side has ≥55% avg confidence AND outweighs bullish by ≥10 points.\n"
+                "  3. Only BUY (add to position or new entry) when bullish side has ≥55% avg confidence AND outweighs bearish by ≥10 points.\n"
+                "  4. Ignore weak flips driven by a single analyst; multi-agent consensus matters more.\n"
+                "\n"
+                "  TAKE-PROFIT / STOP-LOSS (overrides anti-churn when triggered):\n"
+                "  5. If unrealized_return_pct >= +8%: SELL up to 50% of long_available to lock in gains.\n"
+                "  6. If unrealized_return_pct >= +15%: SELL up to 75% of long_available.\n"
+                "  7. If unrealized_return_pct <= -8%: this is a stop-loss zone. SELL all long_available to cut losses, UNLESS bullish consensus ≥55% (in which case consider adding to position for dollar-cost averaging).\n"
+                "  8. If unrealized_return_pct is between -5% and +8%: comfort zone, apply anti-churn rules above.\n"
+                "\n"
+                "Pick one allowed action per ticker with quantity ≤ max. Keep reasoning ≤ 100 chars. Return JSON only."
             ),
             (
                 "human",
                 "Signals:\n{signals}\n\n"
                 "Allowed:\n{allowed}\n\n"
+                "CurrentPositions:\n{positions}\n\n"
                 "Format:\n"
                 "{{\n"
                 '  "decisions": {{\n'
@@ -235,6 +258,7 @@ def generate_trading_decision(
     prompt_data = {
         "signals": json.dumps(compact_signals, separators=(",", ":"), ensure_ascii=False),
         "allowed": json.dumps(compact_allowed, separators=(",", ":"), ensure_ascii=False),
+        "positions": json.dumps(position_state, separators=(",", ":"), ensure_ascii=False),
     }
     prompt = template.invoke(prompt_data)
 
