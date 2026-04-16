@@ -1,37 +1,55 @@
-# AI Hedge Fund - Frontend [WIP] 🚧
-This project is currently a work in progress.  To track progress, please get updates [here](https://x.com/virattt).
+# AI 对冲基金 - 前端 [WIP] 🚧
 
-This is the frontend application for the AI Hedge Fund project. It provides a web interface to interact with the AI Hedge Fund system, allowing you to visualize and control the hedge fund operations.
+> 本项目仍在开发中，进展请关注 [Twitter](https://x.com/virattt)。
 
-## Overview
+这是 AI 对冲基金项目的前端应用，提供 Web 界面让你可视化地控制与展示整套 A 股对冲基金系统的运作。
 
-This frontend project is built with React and Vite, serving as the client-side component of the AI Hedge Fund system. It connects to the backend API to provide a user-friendly interface for managing the hedge fund trading system and backtester.
+## 概览
 
-## Installation
+前端基于 **React + Vite** 构建，作为 AI 对冲基金的客户端，通过调用后端 API 提供：
 
-The project contains the minimum dependencies to get up and running, and includes eslint with additional rules to help write clean React code:
+- 对冲基金单次分析与结果展示
+- 历史回测与绩效曲线可视化
+- Flow（分析流水线）编排与运行历史
+- 本地 Ollama 模型管理
+- 第三方 LLM API Key 配置
+
+## 安装
+
+项目只包含运行所需的最小依赖，并附带 ESLint 规则辅助编写简洁的 React 代码：
 
 ```bash
-npm install # or `pnpm install` or `yarn install`
+npm install   # 或 pnpm install / yarn install
 ```
 
-## Running the Application
-
-Start the application with:
+## 启动应用
 
 ```bash
 npm run dev
 ```
 
-While the application is running, changes made to the code will be automatically reflected in the browser!
+应用运行期间，代码改动会自动热更新到浏览器。
 
-## Disclaimer
+默认访问地址：http://localhost:5173
 
-This project is for **educational and research purposes only**.
+> **提示**：前端需要后端在 `http://localhost:8000` 运行。如果后端未启动，界面会报请求错误。后端启动见 [后端 README](../backend/README.md)。
 
-- Not intended for real trading or investment
-- No warranties or guarantees provided
-- Creator assumes no liability for financial losses
-- Consult a financial advisor for investment decisions
+## 常用脚本
 
-By using this software, you agree to use it solely for learning purposes.
+```bash
+npm run dev      # 启动开发服务器（含 hot-reload）
+npm run build    # 打包生产版本
+npm run preview  # 本地预览生产包
+npm run lint     # 运行 ESLint
+```
+
+## 免责声明
+
+本项目 **仅供教育与研究目的**：
+
+- 不用于真实交易或投资
+- 不提供任何保证或承诺
+- 作者不对任何经济损失承担责任
+- 请咨询专业理财顾问后再做投资决策
+
+使用本软件即表示你同意仅将其用于学习目的。

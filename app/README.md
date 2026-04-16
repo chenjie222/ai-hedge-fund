@@ -1,231 +1,268 @@
-# Web Application
-The AI Hedge Fund app is a complete system with both frontend and backend components that enables you to run an AI-powered hedge fund trading system through a web interface on your own computer.
+# Web 应用
 
-<img width="1721" alt="Screenshot 2025-06-28 at 6 41 03 PM" src="https://github.com/user-attachments/assets/b95ab696-c9f4-416c-9ad1-51feb1f5374b" />
+AI 对冲基金的 Web 应用是一套完整的前后端系统，让你在本地电脑上通过浏览器界面运行 AI 驱动的 A 股对冲基金。
 
+<img width="1721" alt="Screenshot 2025-06-28 at 6 41 03 PM" src="https://github.com/user-attachments/assets/b95ab696-c9f4-416c-9ad1-51feb1f5374b" />
 
-## Overview
+## 概览
 
-The AI Hedge Fund consists of:
+Web 应用由两部分组成：
 
-- **Backend**: A FastAPI application that provides a REST API to run the hedge fund trading system and backtester
-- **Frontend**: A React/Vite application that offers a user-friendly interface to visualize and control the hedge fund operations
+- **后端**：FastAPI 应用，提供 REST API 驱动对冲基金分析与回测
+- **前端**：React / Vite 应用，提供可视化界面控制与展示对冲基金运作
 
-## Table of Contents
+## 目录
 
-- [🚀 Quick Start (For Non-Technical Users)](#-quick-start-for-non-technical-users)
-  - [Option 1: Using 1-Line Shell Script (Recommended)](#option-1-using-1-line-shell-script-recommended)
-  - [Option 2: Using npm (Alternative)](#option-2-using-npm-alternative)
-- [🛠️ Manual Setup (For Developers)](#️-manual-setup-for-developers)
-  - [Prerequisites](#prerequisites)
-  - [Installation](#installation)
-  - [Running the Application](#running-the-application)
-- [Detailed Documentation](#detailed-documentation)
-- [Disclaimer](#disclaimer)
-- [Troubleshooting](#troubleshooting])
+- [🚀 快速开始（面向非技术用户）](#-快速开始面向非技术用户)
+  - [方式一：使用 1 行脚本（推荐）](#方式一使用-1-行脚本推荐)
+  - [方式二：使用 npm](#方式二使用-npm)
+- [🛠️ 手动安装（面向开发者）](#️-手动安装面向开发者)
+  - [前置条件](#前置条件)
+  - [安装步骤](#安装步骤)
+  - [运行应用](#运行应用)
+- [详细文档](#详细文档)
+- [免责声明](#免责声明)
+- [常见问题](#常见问题)
 
-## 🚀 Quick Start (For Non-Technical Users)
+## 🚀 快速开始（面向非技术用户）
 
-**One-line setup and run command:**
+**一行命令完成安装与启动：**
 
-### Option 1: Using 1-Line Shell Script (Recommended)
+### 方式一：使用 1 行脚本（推荐）
 
-#### For Mac/Linux:
+#### Mac / Linux：
+
 ```bash
 ./run.sh
 ```
 
-If you get a "permission denied" error, run this first:
+如果提示 `permission denied`，先执行：
+
 ```bash
 chmod +x run.sh && ./run.sh
 ```
 
-Or alternatively, you can run:
+或：
+
 ```bash
 bash run.sh
 ```
 
-#### For Windows:
+#### Windows：
+
 ```cmd
 run.bat
 ```
 
-### Option 2: Using npm (Alternative)
+### 方式二：使用 npm
+
 ```bash
 cd app && npm install && npm run setup
 ```
 
-**That's it!** These scripts will:
-1. Check for required dependencies (Node.js, Python, Poetry)
-2. Install all dependencies automatically
-3. Start both frontend and backend services
-4. **Automatically open your web browser** to the application
+**就这样！** 脚本会自动完成：
 
-**Requirements:**
-- [Node.js](https://nodejs.org/) (includes npm)
+1. 检查依赖（Node.js、Python、Poetry）
+2. 自动安装所有依赖
+3. 启动前端与后端
+4. **自动打开浏览器** 访问应用
+
+**环境要求：**
+
+- [Node.js](https://nodejs.org/)（自带 npm）
 - [Python 3](https://python.org/)
 - [Poetry](https://python-poetry.org/)
 
-**After running, you can access:**
-- Frontend (Web Interface): http://localhost:5173
-- Backend API: http://localhost:8000
-- API Documentation: http://localhost:8000/docs
+**启动后可访问：**
+
+- 前端 Web 界面：http://localhost:5173
+- 后端 API：http://localhost:8000
+- API 文档：http://localhost:8000/docs
 
 ---
 
-## 🛠️ Manual Setup (For Developers)
+## 🛠️ 手动安装（面向开发者）
 
-If you prefer to set up each component manually or need more control:
+如果你想对每个组件有更精细的控制：
 
-### Prerequisites
+### 前置条件
 
-- Node.js and npm for the frontend
-- Python 3.8+ and Poetry for the backend
+- Node.js + npm（用于前端）
+- Python 3.11 + Poetry（用于后端）
 
-### Installation
+### 安装步骤
 
-1. Clone the repository:
+1. 克隆仓库：
+
 ```bash
 git clone https://github.com/virattt/ai-hedge-fund.git
 cd ai-hedge-fund
 ```
 
-2. Set up your environment variables:
+2. 配置环境变量：
+
 ```bash
-# Create .env file for your API keys (in the root directory)
+# 在项目根目录创建 .env
 cp .env.example .env
 ```
 
-3. Edit the .env file to add your API keys:
+3. 编辑 `.env`，填入你的 LLM API Key：
+
 ```bash
-# For running LLMs hosted by openai (gpt-4o, gpt-4o-mini, etc.)
+# 推荐 DeepSeek：对 A 股中文财报理解更好，价格也更便宜
+DEEPSEEK_API_KEY=your-deepseek-api-key
+
+# 或者用其他供应商
 OPENAI_API_KEY=your-openai-api-key
+# GROQ_API_KEY=your-groq-api-key
+# ANTHROPIC_API_KEY=your-anthropic-api-key
 
-# For running LLMs hosted by groq (deepseek, llama3, etc.)
-GROQ_API_KEY=your-groq-api-key
-
-# For getting financial data to power the hedge fund
-FINANCIAL_DATASETS_API_KEY=your-financial-datasets-api-key
+# 可选：启用 QMT / xtquant 加速层（需本地迅投客户端）
+# QMT_ENABLED=true
+# QMT_PATH=C:\迅投极速策略交易系统\userdata_mini
+# QMT_ACCOUNT=12345678
 ```
 
-4. Install Poetry (if not already installed):
+> **注意**：本项目面向 **A 股市场**，行情数据由 [akshare](https://akshare.akfamily.xyz/) 提供（免费、无需账户），**不需要** `FINANCIAL_DATASETS_API_KEY`。
+
+4. 安装 Poetry（如未安装）：
+
 ```bash
 curl -sSL https://install.python-poetry.org | python3 -
 ```
 
-5. Install root project dependencies:
+5. 安装主项目依赖：
+
 ```bash
-# From the root directory
+# 在项目根目录
 poetry install
 ```
 
-6. Install backend app dependencies:
+6. 安装后端依赖：
+
 ```bash
-# Navigate to the backend directory
 cd app/backend
-pip install -r requirements.txt  # If there's a requirements.txt file
-# OR
-poetry install  # If there's a pyproject.toml in the backend directory
+pip install -r requirements.txt  # 如果有 requirements.txt
+# 或
+poetry install                    # 如果有 pyproject.toml
 ```
 
-7. Install frontend app dependencies:
+7. 安装前端依赖：
+
 ```bash
 cd app/frontend
-npm install  # or pnpm install or yarn install
+npm install   # 或 pnpm install / yarn install
 ```
 
-### Running the Application
+### 运行应用
 
-1. Start the backend server:
+1. 启动后端服务：
+
 ```bash
-# In one terminal, from the backend directory
+# 在一个终端，进入 backend 目录
 cd app/backend
 poetry run uvicorn main:app --reload
 ```
 
-2. Start the frontend application:
+2. 启动前端应用：
+
 ```bash
-# In another terminal, from the frontend directory
+# 在另一个终端，进入 frontend 目录
 cd app/frontend
 npm run dev
 ```
 
-You can now access:
-- Frontend application: http://localhost:5173
-- Backend API: http://localhost:8000
-- API Documentation: http://localhost:8000/docs
+访问地址：
 
-## Detailed Documentation
+- 前端：http://localhost:5173
+- 后端 API：http://localhost:8000
+- API 文档：http://localhost:8000/docs
 
-For more detailed information:
-- [Backend Documentation](./backend/README.md)
-- [Frontend Documentation](./frontend/README.md)
+## 详细文档
 
-## Disclaimer
+- [后端文档](./backend/README.md)
+- [前端文档](./frontend/README.md)
 
-This project is for **educational and research purposes only**.
+## 免责声明
 
-- Not intended for real trading or investment
-- No warranties or guarantees provided
-- Creator assumes no liability for financial losses
-- Consult a financial advisor for investment decisions
+本项目 **仅供教育与研究目的**：
 
-By using this software, you agree to use it solely for learning purposes.
+- 不用于真实交易或投资
+- 不提供任何保证或承诺
+- 作者不对任何经济损失承担责任
+- 请咨询专业理财顾问后再做投资决策
 
-## Troubleshooting
+使用本软件即表示你同意仅将其用于学习目的。
 
-### Common Issues
+## 常见问题
 
-#### "Command not found: uvicorn" Error
-If you see this error when running the setup script:
+### "Command not found: uvicorn" 错误
+
+如果启动脚本报：
 
 ```bash
 [ERROR] Backend failed to start. Check the logs:
 Command not found: uvicorn
 ```
 
-**Solution:**
-1. **Clean Poetry environment:**
+**解决方案：**
+
+1. **清理 Poetry 虚拟环境：**
    ```bash
    cd app/backend
    poetry env remove --all
    poetry install
    ```
 
-2. **Or force reinstall:**
+2. **或强制重装：**
    ```bash
    cd app/backend
    poetry install --sync
    ```
 
-3. **Verify installation:**
+3. **验证安装：**
    ```bash
    cd app/backend
    poetry run python -c "import uvicorn; import fastapi"
    ```
 
-#### Python Version Issues
-- **Use Python 3.11**: Python 3.13+ may have compatibility issues
-- **Check your Python version:** `python --version`
-- **Switch Python versions if needed** (using pyenv, conda, etc.)
+### Python 版本问题
 
-#### Environment Variable Issues
-- **Ensure .env file exists** in the project root directory
-- **Copy from template:** `cp .env.example .env`
-- **Add your API keys** to the .env file
+- **推荐 Python 3.11**：Python 3.13+ 可能有兼容性问题
+- **查看版本：** `python --version`
+- **切换版本**（可用 pyenv / conda 等）
 
-#### Permission Issues (Mac/Linux)
-If you get "permission denied":
+### 环境变量问题
+
+- **确认根目录有 `.env`**
+- **从模板复制：** `cp .env.example .env`
+- **填入 API Key**
+
+### 权限问题（Mac / Linux）
+
+如果遇到 `permission denied`：
+
 ```bash
 chmod +x run.sh
 ./run.sh
 ```
 
-#### Port Already in Use
-If ports 8000 or 5173 are in use:
-- **Kill existing processes:** `pkill -f "uvicorn\|vite"`
-- **Or use different ports** by modifying the scripts
+### 端口被占用
 
-### Getting Help
-- Check the [GitHub Issues](https://github.com/virattt/ai-hedge-fund/issues)
-- Follow updates on [Twitter](https://x.com/virattt) 
+如果 8000 或 5173 端口被占：
+
+- **杀掉旧进程：** `pkill -f "uvicorn\|vite"`
+- **或修改脚本用其他端口**
+
+### akshare 连接失败
+
+如果看到 `RemoteDisconnected` 或 `Connection aborted`：
+
+- **东财接口偶发限流**，系统会自动重试并走 Sina 备用源
+- **确认网络连通**：`curl -I https://push2.eastmoney.com`
+- **避开交易时段集中请求**：早盘开盘时段东财接口最繁忙
+
+### 获取帮助
+
+- 查看 [GitHub Issues](https://github.com/virattt/ai-hedge-fund/issues)
+- 关注 [Twitter](https://x.com/virattt) 获取更新
