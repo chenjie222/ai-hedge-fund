@@ -1,0 +1,11 @@
+# 成长风格：放宽 PE，看高换手与动量
+universe: zz500                # 中证 500 中盘成长
+
+min_market_cap: 20000000000    # 200 亿元
+min_pe: 0
+max_pe: 80                      # 容忍高 PE
+min_turnover_rate: 1.0          # 流动性要求更高
+exclude_st: true
+
+top_n: 20
+sort_by: pct_change_desc        # 当日动量优先

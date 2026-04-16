@@ -1,0 +1,14 @@
+# 沪深 300 大盘均衡配置（默认风格）
+universe: hs300
+
+# 硬筛
+min_market_cap: 50000000000   # 500 亿元
+min_pe: 0                      # 排除亏损股 (PE<0)
+max_pe: 50                     # 排除过度炒作
+min_turnover_rate: 0.5         # 换手率 ≥ 0.5%
+exclude_st: true
+exclude_new_listing_days: 180
+
+# 输出
+top_n: 20
+sort_by: market_cap_desc       # 大盘优先

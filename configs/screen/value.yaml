@@ -1,0 +1,12 @@
+# 价值投资风格：低 PE + 高股息潜力 + 大市值
+universe: hs300
+
+min_market_cap: 100000000000   # 1000 亿元（更稳的大盘）
+min_pe: 0
+max_pe: 20                      # 严格低 PE
+max_pb: 3.0                     # 控制 PB
+min_turnover_rate: 0.3
+exclude_st: true
+
+top_n: 20
+sort_by: pe_asc                 # PE 从低到高
